@@ -258,6 +258,8 @@ export const getStocksDetails = cache(async (symbol: string) => {
 
     const changePercent = quoteData.dp || 0;
     const peRatio = financialsData?.metric?.peNormalizedAnnual || null;
+    const marketCapUsd =
+      (profileData?.marketCapitalization ?? 0) * 1_000_000;
 
     return {
       symbol: cleanSymbol,
@@ -267,9 +269,7 @@ export const getStocksDetails = cache(async (symbol: string) => {
       priceFormatted: formatPrice(quoteData.c),
       changeFormatted: formatChangePercent(changePercent),
       peRatio: peRatio?.toFixed(1) || "—",
-      marketCapFormatted: formatMarketCapValue(
-        profileData?.marketCapitalization || 0,
-      ),
+      marketCapFormatted: formatMarketCapValue(marketCapUsd),
     };
   } catch (error) {
     console.error(`Error fetching details for ${cleanSymbol}:`, error);

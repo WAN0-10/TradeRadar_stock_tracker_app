@@ -15,6 +15,7 @@ import {
 import { formatDateToday } from "../utils";
 import { Alert, type AlertItem } from "../../database/models/alert.model";
 import { connectToDatabase } from "../../database/mongoose";
+import { ObjectId } from "mongodb";
 
 // Simple type definitions used in this file
 interface UserForNewsEmail {
@@ -192,7 +193,7 @@ export const checkPriceAlerts = inngest.createFunction(
 
     let triggered = 0;
     for (const alert of alerts) {
-      await step.run(`check-${String(alert._id)}`, async () => {
+      const emailData = await step.run(`check-${String(alert._id)}`, async () => {
         const today = new Date().toISOString().slice(0, 10);
         const lastDate = alert.lastTriggeredAt
           ? new Date(alert.lastTriggeredAt).toISOString().slice(0, 10)
@@ -211,17 +212,26 @@ export const checkPriceAlerts = inngest.createFunction(
           alert.alertType === "upper"
             ? currentPrice! > alert.threshold
             : currentPrice! < alert.threshold;
-        if (!conditionMet) return false;
+        if (!conditionMet) return null;
 
         const mongoose = await connectToDatabase();
         const db = mongoose.connection.db;
         if (!db) throw new Error("MongoDB connection not established");
-        const user = await db.collection("user").findOne<{ email?: string }>({
-          id: alert.userId,
+        const idLookup =
+          ObjectId.isValid(alert.userId) ? new ObjectId(alert.userId) : null;
+        const user = await db.collection("user").findOne<{
+          _id: unknown;
+          id?: string;
+          email?: string;
+        }>({
+          $or: [
+            { id: alert.userId },
+            ...(idLookup ? [{ _id: idLookup }] : []),
+          ],
         });
-        if (!user?.email) return false;
+        if (!user?.email) return null;
 
-        await SendPriceAlertEmail({
+        return {
           email: user.email,
           symbol: alert.symbol,
           company: alert.company,
@@ -229,14 +239,20 @@ export const checkPriceAlerts = inngest.createFunction(
           condition: alert.alertType === "upper" ? "above" : "below",
           threshold: alert.threshold,
           currentPrice: currentPrice!,
-        });
+        } as const;
+      });
+      if (!emailData) continue;
+
+      await step.run(`send-email-${String(alert._id)}`, async () => {
+        await SendPriceAlertEmail(emailData);
+      });
+      await step.run(`record-trigger-${String(alert._id)}`, async () => {
         await Alert.updateOne(
           { _id: alert._id },
           { $set: { lastTriggeredAt: new Date() } },
         );
-        triggered += 1;
-        return true;
       });
+      triggered += 1;
     }
     return { success: true, triggered };
   },

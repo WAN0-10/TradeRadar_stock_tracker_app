@@ -44,7 +44,7 @@ export async function createAlert(input: AlertInput) {
 
 export async function getUserAlerts() {
   const userId = await getUserId();
-  const alerts = await Alert.find({ userId, enabled: true })
+  const alerts = await Alert.find({ userId })
     .sort({ createdAt: -1 })
     .lean();
   return JSON.parse(JSON.stringify(alerts)).map(

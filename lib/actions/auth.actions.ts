@@ -13,12 +13,21 @@ export const signUpWithEmail = async ({
   riskTolerance,
   preferredIndustry,
 }: SignUpFormData) => {
+  let response;
   try {
-    const response = await auth.api.signUpEmail({
+    response = await auth.api.signUpEmail({
       body: { email, password, name: fullName },
     });
+  } catch (e) {
+    console.log("Sign up failed", e);
+    return {
+      success: false,
+      error: "Sign up failed. Please try again.",
+    };
+  }
 
-    if (response) {
+  if (response) {
+    try {
       await inngest.send({
         name: "app/user-created",
         data: {
@@ -30,15 +39,19 @@ export const signUpWithEmail = async ({
           preferredIndustry,
         },
       });
+    } catch (e) {
+      console.error("Sign-up event delivery failed", e);
+      return {
+        success: false,
+        accountCreated: true,
+        code: "event-delivery-failed",
+        error:
+          "Account created successfully, but personalized setup could not be completed. Please sign in.",
+      };
     }
-    return { success: true, data: response };
-  } catch (e) {
-    console.log("Sign up failed", e);
-    return {
-      success: false,
-      error: "Sign up failed. Please try again.",
-    };
   }
+
+  return { success: true, data: response };
 };
 
 export const signOut = async () => {

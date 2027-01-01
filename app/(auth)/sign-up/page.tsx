@@ -37,7 +37,13 @@ const SignUp = () => {
     try {
       const result = await signUpWithEmail(data);
       if (result.success) router.push("/");
-      else toast.error(result.error ?? "Sign up failed.");
+      else if (
+        "code" in result &&
+        result.code === "event-delivery-failed"
+      ) {
+        toast.error(result.error);
+        router.push("/sign-in");
+      } else toast.error(result.error ?? "Sign up failed.");
     } catch (e) {
       console.error(e);
       toast.error("Sign up failed. Please try again.", {

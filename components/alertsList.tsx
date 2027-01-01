@@ -1,15 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { deleteAlert, getUserAlerts, toggleAlert } from "@/lib/actions/alert.actions";
 import { Bell, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 export default function AlertsList() {
   const [alerts, setAlerts] = useState<Alert[]>([]);
-  useEffect(() => {
-    getUserAlerts().then((data) => setAlerts(data as Alert[])).catch(() => setAlerts([]));
+  const loadAlerts = useCallback(async () => {
+    try {
+      const data = await getUserAlerts();
+      setAlerts(data as Alert[]);
+    } catch {
+      setAlerts([]);
+    }
   }, []);
+
+  useEffect(() => {
+    void getUserAlerts()
+      .then((data) => setAlerts(data as Alert[]))
+      .catch(() => setAlerts([]));
+    window.addEventListener("alerts-updated", loadAlerts);
+    return () => window.removeEventListener("alerts-updated", loadAlerts);
+  }, [loadAlerts]);
   const remove = async (id: string) => {
     await deleteAlert(id);
     setAlerts((items) => items.filter((item) => item.id !== id));
