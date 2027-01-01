@@ -14,9 +14,12 @@ import { Button } from "./ui/button";
 import { useRouter } from "next/navigation";
 import { cn, getChangeColorClass } from "@/lib/utils";
 import WatchlistButton from "./WatchlistButton";
+import AlertModal from "./alertModal";
+import { useState } from "react";
 
 export function WatchlistTable({ watchlist }: WatchlistTableProps) {
   const router = useRouter();
+  const [alertStock, setAlertStock] = useState<{ symbol: string; company: string } | null>(null);
 
   return (
     <>
@@ -59,7 +62,7 @@ export function WatchlistTable({ watchlist }: WatchlistTableProps) {
                 {item.peRatio || "—"}
               </TableCell>
               <TableCell>
-                <Button className="add-alert">Add Alert</Button>
+                <Button className="add-alert" onClick={(e) => { e.stopPropagation(); setAlertStock({ symbol: item.symbol, company: item.company }); }}>Add Alert</Button>
               </TableCell>
               <TableCell>
                 <WatchlistButton
@@ -74,6 +77,9 @@ export function WatchlistTable({ watchlist }: WatchlistTableProps) {
           ))}
         </TableBody>
       </Table>
+      {alertStock && (
+        <AlertModal open={!!alertStock} onOpenChange={(open) => !open && setAlertStock(null)} symbol={alertStock.symbol} company={alertStock.company} />
+      )}
     </>
   );
 }

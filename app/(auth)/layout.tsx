@@ -1,6 +1,5 @@
-/* eslint-disable react/jsx-key */
 import { auth } from "@/lib/better-auth/auth";
-import { Link } from "lucide-react";
+import Link from "next/link";
 import { headers } from "next/headers";
 import Image from "next/image";
 import { redirect } from "next/navigation";
@@ -37,8 +36,9 @@ const layout = async ({ children }: { children: React.ReactNode }) => {
               <p className="max-md:text-xs text-gray-500">Retail Investor</p>
             </div>
             <div className="flex items-center gap-0.5">
-              {[1, 2, 3, 4, 5].map((star) => (
+              {[1, 2, 3, 4, 5].map((_, index) => (
                 <Image
+                  key={index}
                   src="/assets/icons/star.svg"
                   alt="Star"
                   width={20}

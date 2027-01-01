@@ -6,6 +6,7 @@ import {
   MARKET_OVERVIEW_WIDGET_CONFIG,
   TOP_STORIES_WIDGET_CONFIG,
 } from "@/lib/constants";
+import Link from "next/link";
 
 const Home = () => {
   const scriptUrl =
@@ -13,6 +14,13 @@ const Home = () => {
 
   return (
     <div className="flex home-wrapper min-h-screen">
+      <section className="w-full flex items-end justify-between gap-4">
+        <div>
+          <p className="text-sm text-yellow-500 font-medium">MARKET DASHBOARD</p>
+          <h1 className="text-3xl font-bold text-gray-100">Market Summary</h1>
+        </div>
+        <Link href="/market-summary" className="search-btn">View full market summary</Link>
+      </section>
       <section className="grid w-full gap-8 home-section">
         <div className="md:col-span-1 xl:col-span-1">
           <Trading_view_widget

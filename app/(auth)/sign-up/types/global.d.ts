@@ -214,6 +214,8 @@ declare global {
     alertType: "upper" | "lower";
     threshold: number;
     changePercent?: number;
+    enabled: boolean;
+    frequency?: "once" | "daily";
   };
 }
 
