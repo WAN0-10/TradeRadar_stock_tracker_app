@@ -8,7 +8,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
-import { Loader2, TrendingUp } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { searchStocks } from "@/lib/actions/finnhub.actions";
 
@@ -96,7 +96,7 @@ export default function SearchCommand({
           <CommandInput
             value={searchTerm}
             onValueChange={setSearchTerm}
-            placeholder="Search stocks..."
+            placeholder="Search by symbol or company name"
             className="search-input"
           />
           {loading && <Loader2 className="search-loader" />}
@@ -113,7 +113,7 @@ export default function SearchCommand({
           ) : (
             <ul>
               <div className="search-count">
-                {isSearchMode ? "Search results" : "Popular stocks"}
+                {isSearchMode ? "Search Results" : "Popular Stocks"}
                 {` `}({displayStocks?.length || 0})
               </div>
               {displayStocks?.map((stock) => (
@@ -123,7 +123,6 @@ export default function SearchCommand({
                     onClick={handleSelectStock}
                     className="search-item-link"
                   >
-                    <TrendingUp className="h-4 w-4 text-gray-500" />
                     <div className="flex-1">
                       <div className="search-item-name">{stock.name}</div>
                       <div className="text-sm text-gray-500">
@@ -134,6 +133,7 @@ export default function SearchCommand({
                       symbol={stock.symbol}
                       company={stock.name}
                       isInWatchlist={stock.isInWatchlist}
+                      type="icon"
                       onWatchlistChange={handleWatchlistChange}
                     />
                   </Link>

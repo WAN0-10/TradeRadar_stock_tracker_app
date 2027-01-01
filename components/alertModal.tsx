@@ -41,6 +41,7 @@ export default function AlertModal({
         threshold: Number(threshold),
         frequency,
       });
+      window.dispatchEvent(new Event("alerts-updated"));
       toast.success("Price alert created");
       onOpenChange(false);
       setThreshold("");

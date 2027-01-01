@@ -44,6 +44,18 @@ const WatchlistButton = ({
       // Notify parent component of watchlist change for state synchronization
       onWatchlistChange?.(symbol, nextAdded);
     } else {
+      const alreadyPresent =
+        nextAdded &&
+        "error" in result &&
+        result.error === "Stock already in watchlist";
+      if (alreadyPresent) {
+        setAdded(true);
+        onWatchlistChange?.(symbol, true);
+        toast.success("Added to Watchlist", {
+          description: `${company} is already in your watchlist`,
+        });
+        return;
+      }
       setAdded(!nextAdded);
       toast.error(
         "error" in result ? result.error : "Could not update watchlist",
