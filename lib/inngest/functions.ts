@@ -2,13 +2,19 @@
 import { getAllUsersForNewsEmail } from "../actions/user.actions";
 import { getWatchlistSymbolsByEmail } from "../actions/watchlist.actions";
 import { getNews } from "../actions/finnhub.actions";
-import { SendNewsSummaryEmail, SendWelcomeEmail } from "../nodemailer";
+import {
+  SendNewsSummaryEmail,
+  SendPriceAlertEmail,
+  SendWelcomeEmail,
+} from "../nodemailer";
 import { inngest } from "./client";
 import {
   NEWS_SUMMARY_EMAIL_PROMPT,
   PERSONALIZED_WELCOME_EMAIL_PROMPT,
 } from "./prompt";
 import { formatDateToday } from "../utils";
+import { Alert, type AlertItem } from "../../database/models/alert.model";
+import { connectToDatabase } from "../../database/mongoose";
 
 // Simple type definitions used in this file
 interface UserForNewsEmail {
@@ -164,8 +170,74 @@ export const sendDailyNewsSummary = inngest.createFunction(
           });
         }),
       );
+
     });
 
     return { success: true, message: "Daily news summary process completed" };
+  },
+);
+
+export const checkPriceAlerts = inngest.createFunction(
+  {
+    id: "check-price-alerts",
+    triggers: [{ cron: "*/5 * * * *" }],
+  },
+  async ({ step }) => {
+    const alerts = (await step.run("load-alerts", async () =>
+      Alert.find({ enabled: true }).lean(),
+    )) as AlertItem[];
+    const token =
+      process.env.FINNHUB_API_KEY ?? process.env.NEXT_PUBLIC_FINNHUB_API_KEY;
+    if (!token) throw new Error("FINNHUB API key is not configured");
+
+    let triggered = 0;
+    for (const alert of alerts) {
+      await step.run(`check-${String(alert._id)}`, async () => {
+        const today = new Date().toISOString().slice(0, 10);
+        const lastDate = alert.lastTriggeredAt
+          ? new Date(alert.lastTriggeredAt).toISOString().slice(0, 10)
+          : "";
+        if (alert.frequency === "once" && lastDate === today) return false;
+
+        const response = await fetch(
+          `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(alert.symbol)}&token=${token}`,
+          { cache: "no-store" },
+        );
+        if (!response.ok) return false;
+        const quote = (await response.json()) as { c?: number };
+        const currentPrice = quote.c;
+        if (!Number.isFinite(currentPrice)) return false;
+        const conditionMet =
+          alert.alertType === "upper"
+            ? currentPrice! > alert.threshold
+            : currentPrice! < alert.threshold;
+        if (!conditionMet) return false;
+
+        const mongoose = await connectToDatabase();
+        const db = mongoose.connection.db;
+        if (!db) throw new Error("MongoDB connection not established");
+        const user = await db.collection("user").findOne<{ email?: string }>({
+          id: alert.userId,
+        });
+        if (!user?.email) return false;
+
+        await SendPriceAlertEmail({
+          email: user.email,
+          symbol: alert.symbol,
+          company: alert.company,
+          alertName: alert.alertName,
+          condition: alert.alertType === "upper" ? "above" : "below",
+          threshold: alert.threshold,
+          currentPrice: currentPrice!,
+        });
+        await Alert.updateOne(
+          { _id: alert._id },
+          { $set: { lastTriggeredAt: new Date() } },
+        );
+        triggered += 1;
+        return true;
+      });
+    }
+    return { success: true, triggered };
   },
 );

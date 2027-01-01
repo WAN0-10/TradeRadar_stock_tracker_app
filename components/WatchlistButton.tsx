@@ -4,7 +4,7 @@ import {
   addToWatchlist,
   removeFromWatchlist,
 } from "@/lib/actions/watchlist.actions";
-import { Star, StarIcon, Stars, Trash2 } from "lucide-react";
+import { Star, Trash2 } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useDebounce } from "./hooks/useDebounce";
@@ -29,10 +29,10 @@ const WatchlistButton = ({
   }, [added, type]);
 
   // Handle adding/removing stocks from watchlist
-  const toggleWatchlist = async () => {
-    const result = added
-      ? await removeFromWatchlist(symbol)
-      : await addToWatchlist(symbol, company);
+  const toggleWatchlist = async (nextAdded: boolean) => {
+    const result = nextAdded
+      ? await addToWatchlist(symbol, company)
+      : await removeFromWatchlist(symbol);
 
     if (result.success) {
       toast.success(added ? "Removed from Watchlist" : "Added to Watchlist", {
@@ -42,7 +42,12 @@ const WatchlistButton = ({
       });
 
       // Notify parent component of watchlist change for state synchronization
-      onWatchlistChange?.(symbol, !added);
+      onWatchlistChange?.(symbol, nextAdded);
+    } else {
+      setAdded(!nextAdded);
+      toast.error(
+        "error" in result ? result.error : "Could not update watchlist",
+      );
     }
   };
 
@@ -55,8 +60,9 @@ const WatchlistButton = ({
     e.stopPropagation();
     e.preventDefault();
 
-    setAdded(!added);
-    debouncedToggle();
+    const nextAdded = !added;
+    setAdded(nextAdded);
+    debouncedToggle(nextAdded);
   };
 
   if (type === "icon") {

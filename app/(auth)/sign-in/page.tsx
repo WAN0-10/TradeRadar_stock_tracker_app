@@ -4,9 +4,8 @@ import { useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import InputField from "@/components/forms/inputField";
 import FooterLink from "@/components/forms/footerLink";
-import { signInWithEmail, signUpWithEmail } from "@/lib/actions/auth.actions";
+import { signInWithEmail } from "@/lib/actions/auth.actions";
 import { toast } from "sonner";
-import { signInEmail } from "better-auth/api";
 import { useRouter } from "next/navigation";
 
 const SignIn = () => {
@@ -27,6 +26,7 @@ const SignIn = () => {
     try {
       const result = await signInWithEmail(data);
       if (result.success) router.push("/");
+      else toast.error(result.error ?? "Sign in failed.");
     } catch (e) {
       console.error(e);
       toast.error("Sign in failed. Please try again.", {

@@ -5,6 +5,7 @@ import { getWatchlistWithData } from "@/lib/actions/watchlist.actions";
 
 import SearchCommand from "@/components/search_command";
 import { WatchlistTable } from "@/components/watchlistTable";
+import AlertsList from "@/components/alertsList";
 
 const Watchlist = async () => {
   const watchlist = await getWatchlistWithData();
@@ -28,13 +29,17 @@ const Watchlist = async () => {
   }
 
   return (
-    <section className="watchlist">
-      <div className="flex flex-col gap-6">
+    <section className="watchlist-container">
+      <div className="watchlist">
         <div className="flex items-center justify-between">
           <h2 className="watchlist-title">Watchlist</h2>
           <SearchCommand initialStocks={initialStocks} />
         </div>
         <WatchlistTable watchlist={watchlist} />
+      </div>
+      <div className="watchlist-alerts">
+        <h2 className="watchlist-title">Alerts</h2>
+        <AlertsList />
       </div>
     </section>
   );

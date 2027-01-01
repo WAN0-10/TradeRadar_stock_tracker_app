@@ -57,3 +57,29 @@ export const SendNewsSummaryEmail = async ({
 
   await transporter.sendMail(mailOptions);
 };
+
+export const SendPriceAlertEmail = async ({
+  email,
+  symbol,
+  company,
+  alertName,
+  condition,
+  threshold,
+  currentPrice,
+}: {
+  email: string;
+  symbol: string;
+  company: string;
+  alertName: string;
+  condition: "above" | "below";
+  threshold: number;
+  currentPrice: number;
+}) => {
+  await transporter.sendMail({
+    from: `"Trade Radar Alerts" <traderadar@wano.com>`,
+    to: email,
+    subject: `${symbol} price alert: ${alertName}`,
+    text: `${company} (${symbol}) is now $${currentPrice.toFixed(2)}, ${condition} your $${threshold.toFixed(2)} threshold.`,
+    html: `<div style="background:#141414;color:#d1d5db;padding:24px;font-family:Arial"><h2 style="color:#fdd458">${symbol} Price Alert</h2><p>${company} is now <strong>$${currentPrice.toFixed(2)}</strong>, ${condition} your $${threshold.toFixed(2)} threshold.</p><p>${alertName}</p></div>`,
+  });
+};

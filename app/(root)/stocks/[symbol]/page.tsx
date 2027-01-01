@@ -1,5 +1,5 @@
 import Trading_view_widget from "@/components/trading_view_widget";
-import WatchlistButton from "@/components/WatchlistButton";
+import StockActions from "@/components/stockActions";
 import { WatchlistItem } from "@/database/models/watchlist.model";
 import { getStocksDetails } from "@/lib/actions/finnhub.actions";
 import { getUserWatchlist } from "@/lib/actions/watchlist.actions";
@@ -55,11 +55,10 @@ export default async function StockDetails({ params }: StockDetailsPageProps) {
         {/* Right column */}
         <div className="flex flex-col gap-6">
           <div className="flex items-center justify-between">
-            <WatchlistButton
+            <StockActions
               symbol={symbol}
               company={stockData.company}
               isInWatchlist={isInWatchlist}
-              type="button"
             />
           </div>
 

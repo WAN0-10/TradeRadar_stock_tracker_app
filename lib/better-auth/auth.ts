@@ -34,4 +34,37 @@ export const getAuth = async () => {
   return authInstance;
 };
 
-export const auth = await getAuth();
+type LazyTarget = {
+  [key: string]: unknown;
+};
+
+const lazyProxy = (getTarget: () => Promise<LazyTarget>): LazyTarget =>
+  new Proxy(function () {} as unknown as LazyTarget, {
+    get(_target, prop) {
+      if (prop === "then") return undefined;
+      return lazyProxy(async () => {
+        const target = await getTarget();
+        return target[prop as keyof LazyTarget] as LazyTarget;
+      });
+    },
+    apply: async (_target, _thisArg, args) => {
+      const target = await getTarget();
+      if (
+        process.env.NEXT_PHASE === "phase-production-build" &&
+        !process.env.MONGODB_URI &&
+        typeof target === "function"
+      ) {
+        return null;
+      }
+      return Reflect.apply(
+        target as unknown as (...args: unknown[]) => unknown,
+        undefined,
+        args,
+      );
+    },
+  });
+
+export const auth = lazyProxy(async () => {
+  const instance = await getAuth();
+  return instance as unknown as LazyTarget;
+}) as BetterAuthInstance;
