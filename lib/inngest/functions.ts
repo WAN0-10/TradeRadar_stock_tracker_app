@@ -184,9 +184,10 @@ export const checkPriceAlerts = inngest.createFunction(
     triggers: [{ cron: "*/5 * * * *" }],
   },
   async ({ step }) => {
-    const alerts = (await step.run("load-alerts", async () =>
-      Alert.find({ enabled: true }).lean(),
-    )) as AlertItem[];
+    const alerts = (await step.run("load-alerts", async () => {
+      await connectToDatabase();
+      return Alert.find({ enabled: true }).lean();
+    })) as AlertItem[];
     const token =
       process.env.FINNHUB_API_KEY ?? process.env.NEXT_PUBLIC_FINNHUB_API_KEY;
     if (!token) throw new Error("FINNHUB API key is not configured");
@@ -247,6 +248,7 @@ export const checkPriceAlerts = inngest.createFunction(
         await SendPriceAlertEmail(emailData);
       });
       await step.run(`record-trigger-${String(alert._id)}`, async () => {
+        await connectToDatabase();
         await Alert.updateOne(
           { _id: alert._id },
           { $set: { lastTriggeredAt: new Date() } },
